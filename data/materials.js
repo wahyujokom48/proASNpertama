@@ -64,6 +64,7 @@ window.PROASN_MATERIALS = [
         ],
         points: [
           "Silogisme & Logika Formal: Patuh 100% pada premis. Kuantor 'Semua + Sebagian' → 'Sebagian'. Modus Tollens: P→Q, ~Q maka ~P.",
+          "Penalaran Figural / Gambar (Spasial): Meliputi Deret/Serial Gambar (rotasi 45°/90°/180°, pergeseran titik), Analogi Gambar (tukar dalam-luar, inversi), Ketidaksamaan/Odd One Out (bedakan rotasi murni vs pencerminan), dan Matriks 3×3 (Raven). Trik cepat: bedah 1 atribut dulu (misal arah rotasi saja) untuk langsung eliminasi 2–3 opsi!",
           "Penalaran Analitis & Numerik: Tulis simbol singkat di kertas buram, eliminasi opsi mustahil, dan prioritaskan soal mudah lebih dulu.",
           "Inventori Psikologi / EQ: Pilih pernyataan yang paling konsisten mencerminkan tenang di bawah tekanan, terbuka pada kritik, fokus solusi, dan berorientasi perbaikan."
         ]

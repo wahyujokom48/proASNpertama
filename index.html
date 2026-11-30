@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <!-- Top Header -->
@@ -219,6 +219,10 @@
             <input type="checkbox" id="onlyWrongCheck" onchange="renderPracticeList()" />
             <span>❌ Hanya Soal Salah</span>
           </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="onlyFiguralCheck" onchange="renderPracticeList()" />
+            <span>🖼️ Hanya Soal Gambar (24)</span>
+          </label>
         </div>
       </div>
 
@@ -263,8 +267,14 @@
           <div class="tryout-card">
             <span class="badge-green">⚡ Kilat • 15 Menit</span>
             <h3>Mini Tryout Acak (15 Soal)</h3>
-            <p>15 soal acak gabungan untuk latihan singkat di HP saat istirahat.</p>
+            <p>15 soal acak gabungan BKN General untuk latihan singkat di HP saat istirahat.</p>
             <button class="btn btn-ghost full-width" style="border-color:var(--border);" onclick="startTryout(15, 15)">Mulai Mini Tryout</button>
+          </div>
+          <div class="tryout-card">
+            <span class="badge-purple">🖼️ Khusus Visual • 15 Menit</span>
+            <h3>Latihan Figural / Gambar (24 Soal)</h3>
+            <p>Fokus melatih 4 tipe soal gambar Potensi BKN: Deret Gambar, Analogi, Ketidaksamaan (Odd One Out), dan Matriks 3×3.</p>
+            <button class="btn btn-secondary full-width" onclick="startFiguralTryout()">Mulai Latihan Gambar (24 Soal)</button>
           </div>
         </div>
 
@@ -393,7 +403,8 @@
   <script src="data/official_531_bank.js"></script>
   <script src="data/questions_hots_potensi.js"></script>
   <script src="data/questions_hots_mansoskul_dig.js"></script>
+  <script src="data/questions_figural.js"></script>
   <script src="data/tips.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

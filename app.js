@@ -64,8 +64,9 @@ function initQuestionBank() {
 
   const hotsPotensi = window.PROASN_QUESTIONS_HOTS_POTENSI || [];
   const hotsMD = window.PROASN_QUESTIONS_HOTS_MD || [];
+  const figural = window.PROASN_QUESTIONS_FIGURAL || [];
 
-  window.PROASN_QUESTIONS = [...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll]
+  window.PROASN_QUESTIONS = [...figural, ...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll]
     .map(normalizeCat)
     .concat(riasecBank, dnaBank);
 }
@@ -527,19 +528,24 @@ function getFilteredPracticeList() {
   const onlyBookmark = document.getElementById("onlyBookmarkCheck")?.checked;
   const onlyUnanswered = document.getElementById("onlyUnansweredCheck")?.checked;
   const onlyWrong = document.getElementById("onlyWrongCheck")?.checked;
+  const onlyFigural = document.getElementById("onlyFiguralCheck")?.checked;
   const query = (document.getElementById("practiceSearchInput")?.value || "").trim().toLowerCase();
 
   const ansSource = state.practiceMode === "exam" ? practiceExamAnswers : state.practiceAnswers;
 
   let list = window.PROASN_QUESTIONS.slice();
-  if (state.practiceScope !== "all") {
-    list = list.filter(q => q.scope === state.practiceScope);
-  }
-  if (state.practicePack !== "Semua") {
-    list = list.filter(q => q.pack === state.practicePack);
-  }
-  if (state.practiceFilter !== "Semua") {
-    list = list.filter(q => q.category === state.practiceFilter);
+  if (onlyFigural) {
+    list = list.filter(q => q.isFigural);
+  } else {
+    if (state.practiceScope !== "all") {
+      list = list.filter(q => q.scope === state.practiceScope);
+    }
+    if (state.practicePack !== "Semua") {
+      list = list.filter(q => q.pack === state.practicePack);
+    }
+    if (state.practiceFilter !== "Semua") {
+      list = list.filter(q => q.category === state.practiceFilter);
+    }
   }
   if (onlyBookmark) {
     list = list.filter(q => state.bookmarks.includes(q.id));
@@ -606,9 +612,10 @@ function renderPracticeList() {
           </button>
         </div>
         <div class="q-text">${q.question}</div>
-        <div class="options-list">
+        ${q.questionSvg ? `<div class="fig-prompt-wrap">${q.questionSvg}</div>` : ""}
+        <div class="options-list ${q.optionSvgs ? "fig-options-grid" : ""}">
           ${q.options.map((opt, idx) => {
-            let cls = "option-btn";
+            let cls = "option-btn" + (q.optionSvgs ? " fig-option-btn" : "");
             if (showFeedback) {
               if (idx === q.answer) cls += " correct";
               else if (idx === userAns && userAns !== q.answer) cls += " wrong";
@@ -617,10 +624,12 @@ function renderPracticeList() {
             }
             const letter = opt.slice(0, 2);
             const body = opt.slice(3);
+            const inner = q.optionSvgs
+              ? `<span class="option-key">${letter}</span>${q.optionSvgs[idx]}`
+              : `<span class="option-key">${letter}</span><span>${body}</span>`;
             return `
               <button class="${cls}" onclick="answerPractice(${q.id}, ${idx})">
-                <span class="option-key">${letter}</span>
-                <span>${body}</span>
+                ${inner}
               </button>
             `;
           }).join("")}
@@ -773,6 +782,26 @@ function startPackTryout(packNum, customLabel) {
   startCatTimer();
 }
 
+function startFiguralTryout() {
+  const pool = shuffle(window.PROASN_QUESTIONS_FIGURAL || []);
+  catSession = {
+    is5Stage: false,
+    label: `Latihan Figural / Gambar (${pool.length} Soal)`,
+    questions: pool,
+    answers: {},
+    flagged: new Set(),
+    currentIndex: 0,
+    remainingSec: 15 * 60
+  };
+
+  document.getElementById("tryoutLobby").classList.add("hidden");
+  document.getElementById("tryoutResult").classList.add("hidden");
+  document.getElementById("tryoutActive").classList.remove("hidden");
+
+  renderCatQuestion();
+  startCatTimer();
+}
+
 function startTryout(count, minutes) {
   // Gunakan 100% soal murni BKN General / ASN Umum (ID >= 501, bebas istilah khusus BPS)
   const pureBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501 && !q.isPreference);
@@ -803,9 +832,11 @@ function startOfficial5Stage(mode) {
   const pureBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501);
   const fallbackBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn");
 
+  const figuralAll = shuffle(window.PROASN_QUESTIONS_FIGURAL || []);
+  const officialPot = window.PROASN_OFFICIAL_POTENSI_270 || [];
   const potensiPool = isExact
-    ? (window.PROASN_OFFICIAL_POTENSI_270 || []).slice()
-    : shuffle(window.PROASN_OFFICIAL_POTENSI_270 || pureBkn.filter(q => q.category === "01. Potensi")).slice(0, 30);
+    ? [...figuralAll, ...officialPot.slice(0, Math.max(0, 270 - figuralAll.length))]
+    : [...figuralAll.slice(0, 8), ...shuffle(officialPot).slice(0, 22)];
 
   const mansoskulPure = shuffle(pureBkn.filter(q => q.category === "02. Mansoskul"));
   const mansoskulPool = mansoskulPure.length >= (isExact ? 45 : 25)
@@ -1098,15 +1129,19 @@ function renderCatQuestion() {
       <span class="badge-orange">${q.subtopic}</span>
     </div>
   `;
-  document.getElementById("catQuestionText").textContent = q.question;
+  const qTextEl = document.getElementById("catQuestionText");
+  qTextEl.innerHTML = `${q.question}${q.questionSvg ? `<div class="fig-prompt-wrap">${q.questionSvg}</div>` : ""}`;
 
   const selected = catSession.answers[q.id];
-  document.getElementById("catOptionsList").innerHTML = q.options.map((opt, idx) => `
-    <button class="option-btn ${selected === idx ? "selected" : ""}" onclick="selectCatOption(${q.id}, ${idx})">
-      <span class="option-key">${opt.slice(0, 2)}</span>
-      <span>${opt.slice(3)}</span>
-    </button>
-  `).join("");
+  const optListEl = document.getElementById("catOptionsList");
+  optListEl.className = "options-list" + (q.optionSvgs ? " fig-options-grid" : "");
+  optListEl.innerHTML = q.options.map((opt, idx) => {
+    const cls = "option-btn" + (q.optionSvgs ? " fig-option-btn" : "") + (selected === idx ? " selected" : "");
+    const inner = q.optionSvgs
+      ? `<span class="option-key">${opt.slice(0, 2)}</span>${q.optionSvgs[idx]}`
+      : `<span class="option-key">${opt.slice(0, 2)}</span><span>${opt.slice(3)}</span>`;
+    return `<button class="${cls}" onclick="selectCatOption(${q.id}, ${idx})">${inner}</button>`;
+  }).join("");
 
   document.getElementById("catPrevBtn").disabled = catSession.currentIndex === 0;
   const isLastOfStage = catSession.currentIndex === total - 1;
@@ -1250,10 +1285,12 @@ function finishTryout() {
               </div>
             </div>
             <div class="q-text">${q.question}</div>
+            ${q.questionSvg ? `<div class="fig-prompt-wrap">${q.questionSvg}</div>` : ""}
             <p style="font-size:13px; margin-bottom:8px;">
               <strong>Jawabanmu:</strong> ${uAns !== undefined ? q.options[uAns] : "<em>Tidak dijawab</em>"}<br/>
               <strong>Jawaban Terbaik:</strong> ${q.options[q.answer]}
             </p>
+            ${q.optionSvgs ? `<div class="fig-strip" style="margin-bottom:10px;"><div><div class="muted" style="font-size:11px;text-align:center;">Kunci (${["A","B","C","D"][q.answer]})</div>${q.optionSvgs[q.answer]}</div></div>` : ""}
             <div class="explanation-box">
               <strong>Pembahasan:</strong>
               <div>${q.explanation}</div>
@@ -1298,10 +1335,12 @@ function renderOfficialReview(onlyWrong) {
         </div>
       </div>
       <div class="q-text">${item.q.question}</div>
+      ${item.q.questionSvg ? `<div class="fig-prompt-wrap">${item.q.questionSvg}</div>` : ""}
       <p style="font-size:13px; margin-bottom:8px;">
         <strong>Jawabanmu:</strong> ${item.uAns !== undefined ? item.q.options[item.uAns] : "<em>Tidak dijawab (0)</em>"}<br/>
         <strong>Jawaban Terbaik:</strong> ${item.q.options[item.q.answer]}
       </p>
+      ${item.q.optionSvgs ? `<div class="fig-strip" style="margin-bottom:10px;"><div><div class="muted" style="font-size:11px;text-align:center;">Kunci (${["A","B","C","D"][item.q.answer]})</div>${item.q.optionSvgs[item.q.answer]}</div></div>` : ""}
       <div class="explanation-box">
         <strong>Pembahasan:</strong>
         <div>${item.q.explanation || "Pilih opsi yang paling selaras dengan standar kompetensi Level 2 & logika premis."}</div>
