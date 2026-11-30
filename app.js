@@ -64,7 +64,8 @@ function initQuestionBank() {
 
   const hotsPotensi = window.PROASN_QUESTIONS_HOTS_POTENSI || [];
   const hotsMD = window.PROASN_QUESTIONS_HOTS_MD || [];
-  const figural = window.PROASN_QUESTIONS_FIGURAL || [];
+  const figural = [...(window.PROASN_QUESTIONS_FIGURAL || []), ...(window.PROASN_QUESTIONS_FIGURAL_EXTRA || [])];
+  window.PROASN_ALL_FIGURAL = figural;
 
   window.PROASN_QUESTIONS = [...figural, ...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll]
     .map(normalizeCat)
@@ -783,7 +784,8 @@ function startPackTryout(packNum, customLabel) {
 }
 
 function startFiguralTryout() {
-  const pool = shuffle(window.PROASN_QUESTIONS_FIGURAL || []);
+  const allFig = window.PROASN_ALL_FIGURAL || window.PROASN_QUESTIONS_FIGURAL || [];
+  const pool = shuffle(allFig).slice(0, Math.min(35, allFig.length));
   catSession = {
     is5Stage: false,
     label: `Latihan Figural / Gambar (${pool.length} Soal)`,
@@ -791,7 +793,7 @@ function startFiguralTryout() {
     answers: {},
     flagged: new Set(),
     currentIndex: 0,
-    remainingSec: 15 * 60
+    remainingSec: 20 * 60
   };
 
   document.getElementById("tryoutLobby").classList.add("hidden");
@@ -803,10 +805,13 @@ function startFiguralTryout() {
 }
 
 function startTryout(count, minutes) {
-  // Gunakan 100% soal murni BKN General / ASN Umum (ID >= 501, bebas istilah khusus BPS)
-  const pureBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501 && !q.isPreference);
-  const pool = shuffle(pureBkn).slice(0, Math.min(count, pureBkn.length));
-  const label = count <= 15 ? "Mini Tryout BKN General (15 Soal)" : count <= 30 ? "Tryout Standar BKN (30 Soal)" : `Full Tryout BKN (${pool.length} Soal)`;
+  // Mini Tryout: 100% murni BKN General + porsi soal gambar/figural (~1/3 soal = 5 gambar dari 15 soal)
+  const figPool = shuffle(window.PROASN_ALL_FIGURAL || []);
+  const pureTextBkn = shuffle((window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501 && !q.isPreference && !q.isFigural));
+  const figCount = Math.min(Math.max(4, Math.round(count / 3)), figPool.length);
+  const textCount = Math.max(0, count - figCount);
+  const pool = shuffle([...figPool.slice(0, figCount), ...pureTextBkn.slice(0, textCount)]);
+  const label = count <= 15 ? "Mini Tryout BKN + Gambar (15 Soal)" : count <= 30 ? "Tryout Standar BKN (30 Soal)" : `Full Tryout BKN (${pool.length} Soal)`;
   catSession = {
     is5Stage: false,
     label,
@@ -832,11 +837,11 @@ function startOfficial5Stage(mode) {
   const pureBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501);
   const fallbackBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn");
 
-  const figuralAll = shuffle(window.PROASN_QUESTIONS_FIGURAL || []);
+  const figuralAll = shuffle(window.PROASN_ALL_FIGURAL || window.PROASN_QUESTIONS_FIGURAL || []);
   const officialPot = window.PROASN_OFFICIAL_POTENSI_270 || [];
   const potensiPool = isExact
-    ? [...figuralAll, ...officialPot.slice(0, Math.max(0, 270 - figuralAll.length))]
-    : [...figuralAll.slice(0, 8), ...shuffle(officialPot).slice(0, 22)];
+    ? shuffle([...figuralAll.slice(0, 45), ...officialPot.slice(0, 225)])
+    : shuffle([...figuralAll.slice(0, 10), ...shuffle(officialPot).slice(0, 20)]);
 
   const mansoskulPure = shuffle(pureBkn.filter(q => q.category === "02. Mansoskul"));
   const mansoskulPool = mansoskulPure.length >= (isExact ? 45 : 25)
