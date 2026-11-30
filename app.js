@@ -64,10 +64,11 @@ function initQuestionBank() {
 
   const hotsPotensi = window.PROASN_QUESTIONS_HOTS_POTENSI || [];
   const hotsMD = window.PROASN_QUESTIONS_HOTS_MD || [];
+  const bknExtra = window.PROASN_QUESTIONS_BKN_EXTRA || [];
   const figural = [...(window.PROASN_QUESTIONS_FIGURAL || []), ...(window.PROASN_QUESTIONS_FIGURAL_EXTRA || [])];
   window.PROASN_ALL_FIGURAL = figural;
 
-  window.PROASN_QUESTIONS = [...figural, ...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll]
+  window.PROASN_QUESTIONS = [...figural, ...bknExtra, ...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll]
     .map(normalizeCat)
     .concat(riasecBank, dnaBank);
 }
@@ -804,14 +805,43 @@ function startFiguralTryout() {
   startCatTimer();
 }
 
+// Anti-repeat helper: prioritize unseen question IDs across Mini Tryout runs
+function pickFreshBalanced(pool, count) {
+  const recent = state.recentMiniIds || [];
+  const unseen = shuffle(pool.filter(q => !recent.includes(q.id)));
+  const seen = shuffle(pool.filter(q => recent.includes(q.id)));
+  return [...unseen, ...seen].slice(0, Math.min(count, pool.length));
+}
+
 function startTryout(count, minutes) {
-  // Mini Tryout: 100% murni BKN General + porsi soal gambar/figural (~1/3 soal = 5 gambar dari 15 soal)
-  const figPool = shuffle(window.PROASN_ALL_FIGURAL || []);
-  const pureTextBkn = shuffle((window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501 && !q.isPreference && !q.isFigural));
-  const figCount = Math.min(Math.max(4, Math.round(count / 3)), figPool.length);
-  const textCount = Math.max(0, count - figCount);
-  const pool = shuffle([...figPool.slice(0, figCount), ...pureTextBkn.slice(0, textCount)]);
-  const label = count <= 15 ? "Mini Tryout BKN + Gambar (15 Soal)" : count <= 30 ? "Tryout Standar BKN (30 Soal)" : `Full Tryout BKN (${pool.length} Soal)`;
+  // Stratified Proportional Mini Tryout (15 soal):
+  // 3 Figural/Gambar + 4 Potensi Kognitif Teks + 4 Mansoskul Level 2 + 4 Literasi Digital Komdigi
+  const pureBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501 && !q.isPreference);
+  const figPool = window.PROASN_ALL_FIGURAL || [];
+  const potTextPool = pureBkn.filter(q => q.category === "01. Potensi" && !q.isFigural);
+  const mansosPool = pureBkn.filter(q => q.category === "02. Mansoskul");
+  const digPool = pureBkn.filter(q => q.category === "03. Literasi Digital");
+
+  const nFig = Math.max(2, Math.round(count * 0.2));     // 3 soal (20%)
+  const nPot = Math.max(2, Math.round(count * 0.27));    // 4 soal (27%)
+  const nMan = Math.max(2, Math.round(count * 0.27));    // 4 soal (27%)
+  const nDig = Math.max(2, count - nFig - nPot - nMan);  // 4 soal (26%)
+
+  const chosen = [
+    ...pickFreshBalanced(figPool, nFig),
+    ...pickFreshBalanced(potTextPool, nPot),
+    ...pickFreshBalanced(mansosPool, nMan),
+    ...pickFreshBalanced(digPool, nDig)
+  ];
+
+  // Remember chosen IDs (keep last 90 so repeats only happen after 6 full Mini Tryouts!)
+  if (!Array.isArray(state.recentMiniIds)) state.recentMiniIds = [];
+  chosen.forEach(q => state.recentMiniIds.push(q.id));
+  if (state.recentMiniIds.length > 90) state.recentMiniIds = state.recentMiniIds.slice(-90);
+  saveState();
+
+  const pool = shuffle(chosen);
+  const label = count <= 15 ? "Mini Tryout Seimbang (15 Soal)" : count <= 30 ? "Tryout Standar Seimbang (30 Soal)" : `Full Tryout BKN (${pool.length} Soal)`;
   catSession = {
     is5Stage: false,
     label,
