@@ -810,6 +810,29 @@ function startPackTryout(packNum, customLabel) {
   startCatTimer();
 }
 
+function startSpeedNumberDrill(count = 150, minutes = 12) {
+  const pool = typeof window.generateSpeedNumberQuestions === "function"
+    ? window.generateSpeedNumberQuestions(count)
+    : [];
+  catSession = {
+    is5Stage: false,
+    autoAdvance: true,
+    label: `Speed Drill Angka Terbesar (${pool.length} Soal)`,
+    questions: pool,
+    answers: {},
+    flagged: new Set(),
+    currentIndex: 0,
+    remainingSec: minutes * 60
+  };
+
+  document.getElementById("tryoutLobby").classList.add("hidden");
+  document.getElementById("tryoutResult").classList.add("hidden");
+  document.getElementById("tryoutActive").classList.remove("hidden");
+
+  renderCatQuestion();
+  startCatTimer();
+}
+
 function startFiguralTryout() {
   const allFig = window.PROASN_ALL_FIGURAL || window.PROASN_QUESTIONS_FIGURAL || [];
   const pool = shuffle(allFig).slice(0, Math.min(35, allFig.length));
@@ -894,10 +917,13 @@ function startOfficial5Stage(mode) {
   const fallbackBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn");
 
   const figuralAll = shuffle(window.PROASN_ALL_FIGURAL || window.PROASN_QUESTIONS_FIGURAL || []);
+  const speedNum = typeof window.generateSpeedNumberQuestions === "function"
+    ? window.generateSpeedNumberQuestions(isExact ? 60 : 8)
+    : [];
   const officialPot = window.PROASN_OFFICIAL_POTENSI_270 || [];
   const potensiPool = isExact
-    ? shuffle([...figuralAll.slice(0, 45), ...officialPot.slice(0, 225)])
-    : shuffle([...figuralAll.slice(0, 10), ...shuffle(officialPot).slice(0, 20)]);
+    ? shuffle([...speedNum, ...figuralAll.slice(0, 45), ...officialPot.slice(0, 165)])
+    : shuffle([...speedNum, ...figuralAll.slice(0, 8), ...shuffle(officialPot).slice(0, 14)]);
 
   const mansoskulPure = shuffle(pureBkn.filter(q => q.category === "02. Mansoskul"));
   const mansoskulPool = mansoskulPure.length >= (isExact ? 45 : 25)
@@ -1255,6 +1281,9 @@ function renderCatGrid() {
 
 function selectCatOption(qId, optIdx) {
   catSession.answers[String(qId)] = optIdx;
+  if (catSession.autoAdvance && catSession.currentIndex < catSession.questions.length - 1) {
+    catSession.currentIndex++;
+  }
   renderCatQuestion();
 }
 

@@ -1,5 +1,16 @@
 window.PROASN_TIPS = [
   {
+    badge: "🔥 Testimoni Lapangan ProASN 2026",
+    badgeClass: "badge-orange",
+    title: "Catatan Penting dari Peserta yang Sudah Ujian",
+    points: [
+      "Di Potensi ada 150 soal cepat 'pilih angka terbesar dari 2 pilihan' — AWAS jebakan MINUS vs MINUS (contoh: -12 lebih besar dari -19; -0,45 lebih besar dari -0,5)!",
+      "Di Mansoskul teks studi kasusnya panjang-panjang dan waktu terasa singkat: pakai teknik skimming (baca pertanyaan terakhir dulu, lalu pindai inti peran/masalahnya).",
+      "Tiap bagian utama dibagi lagi jadi subtes-subtes kecil yang berganti cepat tanpa terasa — jangan pernah terpaku lama di 1 soal!",
+      "TIDUR CUKUP & JANGAN BEGADANG malam sebelumnya: butuh stamina fokus tinggi selama ±2,5 jam (531 soal)."
+    ]
+  },
+  {
     badge: "Strategi #1 • Ritme 531 Soal",
     badgeClass: "badge-orange",
     title: "Atur Kecepatan Berbeda di Tiap Aspek (Auto-Next Timer!)",
