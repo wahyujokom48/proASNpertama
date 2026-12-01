@@ -969,7 +969,7 @@ function finishOfficial5Stage() {
   const s0 = catSession.stages[0].questions;
   const a0 = catSession.stageAnswers[0];
   let c0 = 0;
-  s0.forEach(q => { if (a0[q.id] === q.answer) c0++; });
+  s0.forEach(q => { if (a0[String(q.id)] === q.answer) c0++; });
   const potPct = s0.length ? Math.round((c0 / s0.length) * 100) : 0;
   const potCat = potPct >= 80 ? "Tinggi" : potPct >= 60 ? "Menengah" : "Rendah";
 
@@ -977,7 +977,7 @@ function finishOfficial5Stage() {
   const s1 = catSession.stages[1].questions;
   const a1 = catSession.stageAnswers[1];
   let c1 = 0;
-  s1.forEach(q => { if (a1[q.id] === q.answer) c1++; });
+  s1.forEach(q => { if (a1[String(q.id)] === q.answer) c1++; });
   const mansosPct = s1.length ? Math.round((c1 / s1.length) * 100) : 0;
   const mansosCat = mansosPct >= 90 ? "Optimal (JPM ≥ 90%)" : mansosPct >= 78 ? "Cukup Optimal (78–<90%)" : "Kurang Optimal (<78%)";
 
@@ -985,7 +985,7 @@ function finishOfficial5Stage() {
   const s2 = catSession.stages[2].questions;
   const a2 = catSession.stageAnswers[2];
   let c2 = 0;
-  s2.forEach(q => { if (a2[q.id] === q.answer) c2++; });
+  s2.forEach(q => { if (a2[String(q.id)] === q.answer) c2++; });
   const digPct = s2.length ? Math.round((c2 / s2.length) * 100) : 0;
   const digCat = digPct >= 90 ? "Optimal (JPM ≥ 90%)" : digPct >= 78 ? "Cukup Optimal (78–<90%)" : "Kurang Optimal (<78%)";
 
@@ -994,16 +994,18 @@ function finishOfficial5Stage() {
   const s3 = catSession.stages[3].questions;
   const a3 = catSession.stageAnswers[3];
   s3.forEach(q => {
-    const val = a3[q.id] !== undefined ? (4 - a3[q.id]) : 0; // A=4, B=3, C=2, D=1
+    const val = a3[String(q.id)] !== undefined ? (4 - a3[String(q.id)]) : 0; // A=4, B=3, C=2, D=1
     rScores[q.riasec] += val;
   });
   const topRiasec = Object.entries(rScores).sort((x, y) => y[1] - x[1]);
   const riasecCode = topRiasec.slice(0, 3).map(x => x[0]).join(" - ");
 
-  // Aggregate Talent DNA scores by talent name (handles 90-item 2x pass cleanly)
+  // 5. Talent DNA (ESQ) — Aggregate by talent name (handles 90-item 2x pass cleanly)
+  const s4 = catSession.stages[4].questions;
+  const a4 = catSession.stageAnswers[4];
   const dnaMap = {};
   s4.forEach(q => {
-    const val = a4[q.id] !== undefined ? (4 - a4[q.id]) : 0;
+    const val = a4[String(q.id)] !== undefined ? (4 - a4[String(q.id)]) : 0;
     if (!dnaMap[q.talent]) dnaMap[q.talent] = { talent: q.talent, dim: q.dim, score: 0 };
     dnaMap[q.talent].score += val;
   });
@@ -1167,7 +1169,7 @@ function renderCatQuestion() {
   const qTextEl = document.getElementById("catQuestionText");
   qTextEl.innerHTML = `${q.question}${q.questionSvg ? `<div class="fig-prompt-wrap">${q.questionSvg}</div>` : ""}`;
 
-  const selected = catSession.answers[q.id];
+  const selected = catSession.answers[String(q.id)];
   const optListEl = document.getElementById("catOptionsList");
   optListEl.className = "options-list" + (q.optionSvgs ? " fig-options-grid" : "");
   optListEl.innerHTML = q.options.map((opt, idx) => {
@@ -1175,7 +1177,7 @@ function renderCatQuestion() {
     const inner = q.optionSvgs
       ? `<span class="option-key">${opt.slice(0, 2)}</span>${q.optionSvgs[idx]}`
       : `<span class="option-key">${opt.slice(0, 2)}</span><span>${opt.slice(3)}</span>`;
-    return `<button class="${cls}" onclick="selectCatOption(${q.id}, ${idx})">${inner}</button>`;
+    return `<button class="${cls}" onclick="selectCatOption('${String(q.id)}', ${idx})">${inner}</button>`;
   }).join("");
 
   document.getElementById("catPrevBtn").disabled = catSession.currentIndex === 0;
@@ -1190,23 +1192,25 @@ function renderCatQuestion() {
 function renderCatGrid() {
   const grid = document.getElementById("catNumGrid");
   grid.innerHTML = catSession.questions.map((q, idx) => {
+    const key = String(q.id);
     let cls = "cat-num-btn";
     if (idx === catSession.currentIndex) cls += " current";
-    if (catSession.flagged.has(q.id)) cls += " flagged";
-    else if (catSession.answers[q.id] !== undefined) cls += " answered";
+    if (catSession.flagged.has(key)) cls += " flagged";
+    else if (catSession.answers[key] !== undefined) cls += " answered";
     return `<button class="${cls}" onclick="catJump(${idx})">${idx + 1}</button>`;
   }).join("");
 }
 
 function selectCatOption(qId, optIdx) {
-  catSession.answers[qId] = optIdx;
+  catSession.answers[String(qId)] = optIdx;
   renderCatQuestion();
 }
 
 function catToggleFlag() {
   const q = catSession.questions[catSession.currentIndex];
-  if (catSession.flagged.has(q.id)) catSession.flagged.delete(q.id);
-  else catSession.flagged.add(q.id);
+  const key = String(q.id);
+  if (catSession.flagged.has(key)) catSession.flagged.delete(key);
+  else catSession.flagged.add(key);
   renderCatGrid();
 }
 
@@ -1260,7 +1264,7 @@ function finishTryout() {
   catSession.questions.forEach(q => {
     if (!byCat[q.category]) byCat[q.category] = { total: 0, correct: 0 };
     byCat[q.category].total++;
-    if (catSession.answers[q.id] === q.answer) {
+    if (catSession.answers[String(q.id)] === q.answer) {
       correct++;
       byCat[q.category].correct++;
     }
@@ -1309,7 +1313,7 @@ function finishTryout() {
     <div class="section-header"><h2>Pembahasan Lengkap Simulasi</h2></div>
     <div class="questions-stack">
       ${catSession.questions.map((q, idx) => {
-        const uAns = catSession.answers[q.id];
+        const uAns = catSession.answers[String(q.id)];
         const isCorrect = uAns === q.answer;
         return `
           <div class="question-card">
@@ -1349,7 +1353,7 @@ function renderOfficialReview(onlyWrong) {
     const qs = catSession.stages[sIdx].questions;
     const ans = catSession.stageAnswers[sIdx];
     qs.forEach((q, i) => {
-      const uAns = ans[q.id];
+      const uAns = ans[String(q.id)];
       const isCorrect = uAns === q.answer;
       if (onlyWrong && isCorrect) return;
       reviewable.push({ stage: catSession.stages[sIdx].name, num: i + 1, q, uAns, isCorrect });
