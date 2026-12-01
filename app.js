@@ -269,18 +269,44 @@ function renderCatHistory() {
   const el = document.getElementById("catHistoryList");
   if (!el) return;
   if (!state.catHistory || state.catHistory.length === 0) {
-    el.innerHTML = `<p class="muted">Belum ada riwayat Simulasi CAT. Coba kerjakan Mini Tryout atau Tryout Standar!</p>`;
+    el.innerHTML = `<p class="muted">Belum ada riwayat Simulasi CAT. Coba kerjakan Mini Tryout atau Ujian Resmi 5-Tahap!</p>`;
     return;
   }
-  el.innerHTML = state.catHistory.slice(0, 5).map(h => `
-    <div class="history-item">
+  el.innerHTML = state.catHistory.slice(0, 10).map((h, idx) => `
+    <div class="history-item" style="gap:10px; flex-wrap:wrap;">
       <div>
         <strong>${h.label || "Simulasi CAT"}</strong>
-        <div class="muted" style="font-size:12px;">${h.date}</div>
+        <div class="muted" style="font-size:12px;">${h.date}${h.riasecCode ? ` • RIASEC: ${h.riasecCode}` : ""}</div>
       </div>
-      <span class="${h.pct >= 80 ? "badge-green" : "badge-orange"}">${h.pct}% (${h.correct}/${h.total})</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="${h.pct >= 80 ? "badge-green" : "badge-orange"}">${h.pct}% (${h.correct}/${h.total})</span>
+        ${h.reportHtml ? `<button class="btn btn-ghost btn-sm" style="border-color:var(--border); padding:4px 10px; font-size:12px;" onclick="viewSavedReport(${idx})">📄 Lihat Rapor</button>` : ""}
+      </div>
     </div>
   `).join("");
+}
+
+function viewSavedReport(idx) {
+  const item = state.catHistory[idx];
+  if (!item || !item.reportHtml) return;
+  navigateTo("tryout");
+  document.getElementById("tryoutLobby").classList.add("hidden");
+  document.getElementById("tryoutActive").classList.add("hidden");
+  const resultEl = document.getElementById("tryoutResult");
+  resultEl.classList.remove("hidden");
+  resultEl.innerHTML = item.reportHtml;
+}
+
+function downloadReportTxt(idx) {
+  const item = idx !== undefined ? state.catHistory[idx] : state.catHistory[0];
+  if (!item) return;
+  const text = item.reportText || `Rapor ProASN Prep\n${item.label}\nTanggal: ${item.date}\nSkor: ${item.pct}% (${item.correct}/${item.total})`;
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Rapor_ProASN_${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 // ==================== MATERIALS (FULL / SUMMARY / FLASHCARD) ====================
@@ -1048,20 +1074,16 @@ function finishOfficial5Stage() {
 
   const avgCognitive = Math.round((potPct + mansosPct + digPct) / 3);
   const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-  state.catHistory.unshift({ label: catSession.label, date: nowStr, total: s0.length + s1.length + s2.length, correct: c0 + c1 + c2, pct: avgCognitive });
-  if (state.catHistory.length > 10) state.catHistory.pop();
-  saveState();
-  renderCatHistory();
 
-  resultEl.innerHTML = `
+  const reportSummaryHtml = `
     <div class="hero-card" style="margin-bottom:20px;">
-      <div class="hero-pill">📊 Rapor Hasil & Analisis Resmi ProASN 2026</div>
+      <div class="hero-pill">📊 Rapor Hasil & Analisis Resmi ProASN 2026 • ${nowStr}</div>
       <h1>Rata-rata Kesiapan: <span class="accent-text">${avgCognitive}%</span></h1>
-      <p class="hero-desc">Terjawab: <strong>${answeredAll}/${totalAll} soal</strong>. Acuan PerBKN No. 26/2019: Optimal (JPM ≥ 90%), Cukup Optimal (78–&lt;90%), Kurang Optimal (&lt; 78%).</p>
+      <p class="hero-desc">${catSession.label} — Terjawab: <strong>${answeredAll}/${totalAll} soal</strong>. Acuan PerBKN No. 26/2019: Optimal (JPM ≥ 90%), Cukup Optimal (78–&lt;90%), Kurang Optimal (&lt; 78%).</p>
       <div class="hero-actions">
         <button class="btn btn-primary" onclick="backToTryoutLobby()">Kembali ke Lobby CAT</button>
         <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-        <button class="btn btn-ghost" onclick="navigateTo('materials')">Review Materi Resmi</button>
+        <button class="btn btn-ghost" onclick="downloadReportTxt(0)">⬇️ Unduh Rapor (.txt)</button>
       </div>
     </div>
 
@@ -1111,7 +1133,37 @@ function finishOfficial5Stage() {
         `).join("")}
       </div>
     </div>
+  `;
 
+  const reportText = [
+    `=== RAPOR HASIL SIMULASI PROASN 2026 ===`,
+    `Mode: ${catSession.label}`,
+    `Waktu: ${nowStr}`,
+    `Terjawab: ${answeredAll}/${totalAll} soal`,
+    `Rata-rata Kesiapan Kognitif: ${avgCognitive}%`,
+    ``,
+    `01. Potensi (${s0.length} soal): ${potCat} (${potPct}%) [${c0}/${s0.length} benar]`,
+    `02. Mansoskul (${s1.length} soal): ${mansosPct}% — ${mansosCat} [${c1}/${s1.length} benar]`,
+    `03. Literasi Digital (${s2.length} soal): ${digPct}% — ${digCat} [${c2}/${s2.length} benar]`,
+    `04. Tripatha Karier (RIASEC): ${riasecCode} (${topRiasecMeaning})`,
+    `05. Top 5 Talent DNA (ESQ): ${dnaRanked.map((t, i) => `${i + 1}. ${t.talent} (${t.dim})`).join(", ")}`
+  ].join("\n");
+
+  state.catHistory.unshift({
+    label: catSession.label,
+    date: nowStr,
+    total: s0.length + s1.length + s2.length,
+    correct: c0 + c1 + c2,
+    pct: avgCognitive,
+    riasecCode,
+    reportHtml: reportSummaryHtml,
+    reportText
+  });
+  if (state.catHistory.length > 10) state.catHistory.pop();
+  saveState();
+  renderCatHistory();
+
+  resultEl.innerHTML = reportSummaryHtml + `
     <div class="section-header" style="margin-top:24px;">
       <h2>Pembahasan & Evaluasi Soal Selesai</h2>
       <div style="display:flex; gap:8px;">
@@ -1273,27 +1325,22 @@ function finishTryout() {
   const total = catSession.questions.length;
   const scorePct = Math.round((correct / total) * 100);
 
-  // Save to CAT history
-  const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-  state.catHistory.unshift({ label: catSession.label, date: nowStr, total, correct, pct: scorePct });
-  if (state.catHistory.length > 10) state.catHistory.pop();
-  saveState();
-  renderCatHistory();
-
   const verdict = scorePct >= 85
     ? "🌟 Sangat Siap! Profil kamu sangat kuat untuk Kuadran Talenta Optimal."
     : scorePct >= 70
       ? "👍 Cukup Siap! Tingkatkan lagi akurasi pada aspek yang masih di bawah 80%."
       : "📚 Perlu Latihan Lagi! Pelajari kembali modul materi dan ulangi simulasi.";
 
-  resultEl.innerHTML = `
+  const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const summaryHtml = `
     <div class="hero-card" style="margin-bottom:20px;">
-      <div class="hero-pill">📊 Rapor Hasil Simulasi CAT</div>
+      <div class="hero-pill">📊 Rapor Hasil Simulasi CAT • ${nowStr}</div>
       <h1>Skor Kesiapan: <span class="accent-text">${scorePct}%</span> (${correct}/${total})</h1>
-      <p class="hero-desc">${verdict}</p>
+      <p class="hero-desc">${catSession.label} — ${verdict}</p>
       <div class="hero-actions">
         <button class="btn btn-primary" onclick="backToTryoutLobby()">Ulangi Simulasi</button>
-        <button class="btn btn-ghost" onclick="navigateTo('materials')">Pelajari Materi</button>
+        <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        <button class="btn btn-ghost" onclick="downloadReportTxt(0)">⬇️ Unduh Rapor (.txt)</button>
       </div>
     </div>
 
@@ -1309,7 +1356,23 @@ function finishTryout() {
         `;
       }).join("")}
     </div>
+  `;
 
+  const reportText = [
+    `=== RAPOR SIMULASI CAT PROASN ===`,
+    `Mode: ${catSession.label}`,
+    `Waktu: ${nowStr}`,
+    `Skor: ${scorePct}% (${correct}/${total} benar)`,
+    ``,
+    ...Object.entries(byCat).map(([cat, s]) => `- ${cat}: ${s.correct}/${s.total} (${Math.round((s.correct / s.total) * 100)}%)`)
+  ].join("\n");
+
+  state.catHistory.unshift({ label: catSession.label, date: nowStr, total, correct, pct: scorePct, reportHtml: summaryHtml, reportText });
+  if (state.catHistory.length > 10) state.catHistory.pop();
+  saveState();
+  renderCatHistory();
+
+  resultEl.innerHTML = summaryHtml + `
     <div class="section-header"><h2>Pembahasan Lengkap Simulasi</h2></div>
     <div class="questions-stack">
       ${catSession.questions.map((q, idx) => {
