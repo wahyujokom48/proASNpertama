@@ -65,10 +65,11 @@ function initQuestionBank() {
   const hotsPotensi = window.PROASN_QUESTIONS_HOTS_POTENSI || [];
   const hotsMD = window.PROASN_QUESTIONS_HOTS_MD || [];
   const bknExtra = window.PROASN_QUESTIONS_BKN_EXTRA || [];
+  const archive2025 = window.PROASN_QUESTIONS_2025 || [];
   const figural = [...(window.PROASN_QUESTIONS_FIGURAL || []), ...(window.PROASN_QUESTIONS_FIGURAL_EXTRA || [])];
   window.PROASN_ALL_FIGURAL = figural;
 
-  window.PROASN_QUESTIONS = [...figural, ...bknExtra, ...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll]
+  window.PROASN_QUESTIONS = [...figural, ...bknExtra, ...hotsPotensi, ...hotsMD, ...bknGeneral, ...packs3to10, ...bpsAll, ...archive2025]
     .map(normalizeCat)
     .concat(riasecBank, dnaBank);
 }
@@ -194,11 +195,11 @@ function renderHomeStats() {
   if (!container) return;
 
   const totalQ = window.PROASN_QUESTIONS.length;
-  const answeredIds = Object.keys(state.practiceAnswers).map(Number);
+  const answeredIds = Object.keys(state.practiceAnswers);
   const answeredCount = answeredIds.length;
   let correctCount = 0;
   answeredIds.forEach(id => {
-    const q = window.PROASN_QUESTIONS.find(x => x.id === id);
+    const q = window.PROASN_QUESTIONS.find(x => String(x.id) === String(id));
     if (q && state.practiceAnswers[id] === q.answer) correctCount++;
   });
 
@@ -483,9 +484,11 @@ function setPracticeScope(scope) {
   });
   // Set sensible default pack for selected scope
   if (scope === "bkn") state.practicePack = 11;
+  else if (scope === "2025") state.practicePack = 21;
   else if (scope === "bps") state.practicePack = 1;
   else state.practicePack = "Semua";
 
+  practiceVisibleCount = 20;
   renderPracticeFilters();
   renderPracticeList();
 }
@@ -506,7 +509,16 @@ function renderPracticeFilters() {
         { id: 8, label: "📘 Paket 8 (Tier 3)" },
         { id: 9, label: "📂 Paket 9 (Arsip)" },
         { id: 10, label: "📂 Paket 10 (Arsip)" },
-        { id: "Semua", label: "📦 Semua BKN (500)" }
+        { id: "Semua", label: "📦 Semua BKN 2026" }
+      ];
+    } else if (state.practiceScope === "2025") {
+      packDefs = [
+        { id: 21, label: "📜 Mansoskul & Teknis (85)" },
+        { id: 22, label: "📜 Potensi & WorkStyle (120)" },
+        { id: 23, label: "📜 Analitis & Situasional (180)" },
+        { id: 24, label: "📜 Lit. Digital SKKNI (45)" },
+        { id: 25, label: "📜 Tripatha RIASEC (90)" },
+        { id: "Semua", label: "📦 Semua Arsip 2025 (520)" }
       ];
     } else if (state.practiceScope === "bps") {
       packDefs = [
@@ -516,11 +528,13 @@ function renderPracticeFilters() {
       ];
     } else {
       packDefs = [
-        { id: "Semua", label: "📦 Semua Versi (600)" },
-        { id: 11, label: "🏛️ BKN Paket 1" },
-        { id: 12, label: "🏛️ BKN Paket 2" },
-        { id: 1, label: "📊 BPS Paket 1" },
-        { id: 2, label: "📊 BPS Paket 2" }
+        { id: "Semua", label: `📦 Semua Versi (${window.PROASN_QUESTIONS.length})` },
+        { id: 11, label: "🏛️ BKN 2026 P1" },
+        { id: 12, label: "🏛️ BKN 2026 P2" },
+        { id: 21, label: "📜 2025 Mansoskul" },
+        { id: 23, label: "📜 2025 Analitis" },
+        { id: 24, label: "📜 2025 LitDig" },
+        { id: 1, label: "📊 BPS Paket 1" }
       ];
     }
     packEl.innerHTML = packDefs.map(p => {
@@ -664,7 +678,7 @@ function renderPracticeList() {
         </div>
         ${showFeedback ? `
           <div class="explanation-box">
-            <strong>${userAns === q.answer ? "✅ Tepat!" : (q.isPreference ? "📊 Analisis Profil:" : (hasAnswered ? "❌ Kurang Tepat" : "⚪ Tidak Dijawab") + " — Jawaban Terbaik: " + ["A","B","C","D"][q.answer])}</strong>
+            <strong>${userAns === q.answer ? "✅ Tepat!" : (q.isPreference ? "📊 Analisis Profil:" : (hasAnswered ? "❌ Kurang Tepat" : "⚪ Tidak Dijawab") + " — Jawaban Terbaik: " + ["A","B","C","D","E"][q.answer])}</strong>
             <div>${q.explanation}</div>
           </div>
         ` : ""}
@@ -775,23 +789,41 @@ function renderCatPackCards() {
     { num: 10, label: "BKN Paket 10", tier: "Tier 4 • Referensi Arsip Lama", badge: "badge-purple", title: "Paket 10 — Arsip Klasik BKN (B)", desc: "50 soal referensi arsip untuk melatih stamina membaca & kecepatan CAT." }
   ];
 
-  const bpsPacks = [
-    { num: 1, label: "BPS Paket 1", tier: "Tier 1 • Khusus BPS 2026", badge: "badge-orange", title: "BPS Paket 1 — Statistisi Ahli Pertama (A)", desc: "50 soal konteks BPS: Sensus Ekonomi 2026, Mitra Statistik, PST, KBLI & FASIH/CAPI." },
-    { num: 2, label: "BPS Paket 2", tier: "Tier 1 • Khusus BPS 2026", badge: "badge-orange", title: "BPS Paket 2 — Statistisi Ahli Pertama (B)", desc: "50 soal konteks BPS: Embargo BRS, Kerahasiaan Mikrodata, Inflasi & TTE BSrE." }
+  const archive2025Packs = [
+    { num: "2025-full", isSpecial2025: true, label: "Full ProASN 2025 (4 Tahap)", tier: "🔥 Simulasi Paket Lengkap 2025", badge: "badge-orange", title: "Simulasi Full ProASN 2025 (520 Soal)", desc: "4 Tahap Auto-Next persis struktur arsip 2025: Mansoskul (85/42m) → Potensi (300/139m) → Lit. Digital (45/27m) → RIASEC (90/35m).", mins: 243 },
+    { num: 21, label: "2025 Mansoskul & Teknis", tier: "Bagian I • PermenPANRB 38/2017", badge: "badge-blue", title: "2025: Mansoskul & Teknis (85 Soal)", desc: "45 Manajerial (9 sub-aspek) + 30 Sosial Kultural + 10 Teknis Umum ASN.", mins: 42 },
+    { num: 22, label: "2025 Potensi Dasar", tier: "Bagian II (A) • PermenPANRB 3/2020", badge: "badge-green", title: "2025: Numerik, Verbal, Deret & Work Style (120 Soal)", desc: "20 Numerik + 20 Sinonim/Antonim + 20 Deret Angka + 60 Work Style ASN.", mins: 55 },
+    { num: 23, label: "2025 Analitis & Situasional", tier: "Bagian II (B) • PermenPANRB 3/2020", badge: "badge-green", title: "2025: Analitis & Penalaran Situasional (180 Soal)", desc: "180 soal kasus kerja & hitungan analitis (kunci & hitungan sudah diaudit akurat).", mins: 84 },
+    { num: 24, label: "2025 Lit. Digital SKKNI", tier: "Bagian III • SKKNI 2018", badge: "badge-purple", title: "2025: Literasi Digital SKKNI (45 Soal)", desc: "35 Pilihan Ganda keamanan/etika digital + 10 soal situasional lengkap.", mins: 27 },
+    { num: 25, label: "2025 Tripatha RIASEC", tier: "Bagian IV • Holland RIASEC", badge: "badge-purple", title: "2025: Preferensi Karier RIASEC (90 Soal)", desc: "90 soal pemetaan 6 tipe Holland (15 R, 15 I, 15 A, 15 S, 15 E, 15 C).", mins: 35 }
   ];
 
-  const list = state.catScope === "bps" ? bpsPacks : bknPacks;
-  el.innerHTML = list.map(p => `
-    <div class="tryout-card ${p.tier.includes("Tier 1") ? "featured" : ""}">
-      <span class="${p.badge}">${p.tier} • 50 Soal</span>
-      <h3>${p.title}</h3>
-      <p>${p.desc}</p>
-      <button class="btn ${p.tier.includes("Tier 1") ? "btn-primary" : "btn-secondary"} full-width" onclick="startPackTryout(${p.num}, '${p.label}')">Mulai CAT ${p.label} (55 Mnt)</button>
-    </div>
-  `).join("");
+  const bpsPacks = [
+    { num: 1, label: "BPS Paket 1", tier: "Tier 1 • Khusus BPS 2026", badge: "badge-orange", title: "BPS Paket 1 — Statistisi Ahli Pertama (A)", desc: "50 soal konteks BPS: Sensus Ekonomi 2026, Mitra Statistik, PST, KBLI & FASIH/CAPI.", mins: 55 },
+    { num: 2, label: "BPS Paket 2", tier: "Tier 1 • Khusus BPS 2026", badge: "badge-orange", title: "BPS Paket 2 — Statistisi Ahli Pertama (B)", desc: "50 soal konteks BPS: Embargo BRS, Kerahasiaan Mikrodata, Inflasi & TTE BSrE.", mins: 55 }
+  ];
+
+  const list = state.catScope === "bps" ? bpsPacks : state.catScope === "2025" ? archive2025Packs : bknPacks;
+  el.innerHTML = list.map(p => {
+    const mins = p.mins || 55;
+    const onclickCode = p.isSpecial2025
+      ? `start2025Full4Stage()`
+      : `startPackTryout(${p.num}, '${p.label}', ${mins})`;
+    const btnText = p.isSpecial2025
+      ? `Mulai Simulasi Full 2025 (${mins} Mnt)`
+      : `Mulai CAT ${p.label} (${mins} Mnt)`;
+    return `
+      <div class="tryout-card ${p.tier.includes("Tier 1") || p.isSpecial2025 ? "featured" : ""}">
+        <span class="${p.badge}">${p.tier}</span>
+        <h3>${p.title}</h3>
+        <p>${p.desc}</p>
+        <button class="btn ${p.tier.includes("Tier 1") || p.isSpecial2025 ? "btn-primary" : "btn-secondary"} full-width" onclick="${onclickCode}">${btnText}</button>
+      </div>
+    `;
+  }).join("");
 }
 
-function startPackTryout(packNum, customLabel) {
+function startPackTryout(packNum, customLabel, minutes = 55) {
   const pool = window.PROASN_QUESTIONS.filter(q => q.pack === packNum);
   catSession = {
     label: `CAT ${customLabel || "Paket " + packNum} (${pool.length} Soal)`,
@@ -799,7 +831,43 @@ function startPackTryout(packNum, customLabel) {
     answers: {},
     flagged: new Set(),
     currentIndex: 0,
-    remainingSec: 55 * 60
+    remainingSec: minutes * 60
+  };
+
+  document.getElementById("tryoutLobby").classList.add("hidden");
+  document.getElementById("tryoutResult").classList.add("hidden");
+  document.getElementById("tryoutActive").classList.remove("hidden");
+
+  renderCatQuestion();
+  startCatTimer();
+}
+
+function start2025Full4Stage() {
+  const all2025 = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "2025");
+  const s1 = all2025.filter(q => q.pack === 21); // 85 Mansoskul & Teknis
+  const s2 = all2025.filter(q => q.pack === 22 || q.pack === 23); // 300 Potensi
+  const s3 = all2025.filter(q => q.pack === 24); // 45 LitDig SKKNI
+  const s4 = all2025.filter(q => q.pack === 25); // 90 RIASEC
+
+  const stages = [
+    { name: "Tahap 1/4: Mansoskul & Teknis (2025)", minutes: 42, questions: s1 },
+    { name: "Tahap 2/4: Potensi & Psikologi (2025)", minutes: 139, questions: s2 },
+    { name: "Tahap 3/4: Literasi Digital SKKNI (2025)", minutes: 27, questions: s3 },
+    { name: "Tahap 4/4: Preferensi Karier RIASEC (2025)", minutes: 35, questions: s4 }
+  ];
+
+  catSession = {
+    is5Stage: true,
+    is2025_4Stage: true,
+    label: "Simulasi Full Arsip ProASN 2025 (520 Soal)",
+    stages,
+    stageIndex: 0,
+    stageAnswers: [{}, {}, {}, {}],
+    questions: stages[0].questions,
+    answers: {},
+    flagged: new Set(),
+    currentIndex: 0,
+    remainingSec: stages[0].minutes * 60
   };
 
   document.getElementById("tryoutLobby").classList.add("hidden");
@@ -864,12 +932,14 @@ function pickFreshBalanced(pool, count) {
 
 function startTryout(count, minutes) {
   // Stratified Proportional Mini Tryout (15 soal):
-  // 3 Figural/Gambar + 4 Potensi Kognitif Teks + 4 Mansoskul Level 2 + 4 Literasi Digital Komdigi
-  const pureBkn = (window.PROASN_QUESTIONS || []).filter(q => q.scope === "bkn" && q.id >= 501 && !q.isPreference);
+  // 3 Figural/Gambar + 4 Potensi Kognitif Teks + 4 Mansoskul Level 2 + 4 Literasi Digital (2026 + 2025 BKN Umum)
+  const generalPool = (window.PROASN_QUESTIONS || []).filter(
+    q => ((q.scope === "bkn" && q.id >= 501) || q.scope === "2025") && !q.isPreference
+  );
   const figPool = window.PROASN_ALL_FIGURAL || [];
-  const potTextPool = pureBkn.filter(q => q.category === "01. Potensi" && !q.isFigural);
-  const mansosPool = pureBkn.filter(q => q.category === "02. Mansoskul");
-  const digPool = pureBkn.filter(q => q.category === "03. Literasi Digital");
+  const potTextPool = generalPool.filter(q => q.category === "01. Potensi" && !q.isFigural);
+  const mansosPool = generalPool.filter(q => q.category === "02. Mansoskul");
+  const digPool = generalPool.filter(q => q.category === "03. Literasi Digital");
 
   const nFig = Math.max(2, Math.round(count * 0.2));     // 3 soal (20%)
   const nPot = Math.max(2, Math.round(count * 0.27));    // 4 soal (27%)
@@ -890,7 +960,7 @@ function startTryout(count, minutes) {
   saveState();
 
   const pool = shuffle(chosen);
-  const label = count <= 15 ? "Mini Tryout Seimbang (15 Soal)" : count <= 30 ? "Tryout Standar Seimbang (30 Soal)" : `Full Tryout BKN (${pool.length} Soal)`;
+  const label = count <= 15 ? "Mini Tryout Seimbang 2025+2026 (15 Soal)" : count <= 30 ? "Tryout Standar Seimbang (30 Soal)" : `Full Tryout BKN (${pool.length} Soal)`;
   catSession = {
     is5Stage: false,
     label,
@@ -1006,8 +1076,154 @@ function advanceOfficialStage(autoTriggered) {
     renderCatQuestion();
     startCatTimer();
   } else {
-    finishOfficial5Stage();
+    if (catSession.is2025_4Stage) finish2025Full4Stage();
+    else finishOfficial5Stage();
   }
+}
+
+function finish2025Full4Stage() {
+  clearInterval(catInterval);
+  catSession.stageAnswers[catSession.stageIndex] = { ...catSession.answers };
+  document.getElementById("tryoutActive").classList.add("hidden");
+  const resultEl = document.getElementById("tryoutResult");
+  resultEl.classList.remove("hidden");
+
+  // 1. Mansoskul & Teknis (85)
+  const s0 = catSession.stages[0].questions;
+  const a0 = catSession.stageAnswers[0];
+  let c0 = 0;
+  s0.forEach(q => { if (a0[String(q.id)] === q.answer) c0++; });
+  const mansosPct = s0.length ? Math.round((c0 / s0.length) * 100) : 0;
+  const mansosCat = mansosPct >= 90 ? "Optimal (JPM ≥ 90%)" : mansosPct >= 78 ? "Cukup Optimal (78–<90%)" : "Kurang Optimal (<78%)";
+
+  // 2. Potensi & Psikologi (300)
+  const s1 = catSession.stages[1].questions;
+  const a1 = catSession.stageAnswers[1];
+  let c1 = 0;
+  s1.forEach(q => { if (a1[String(q.id)] === q.answer) c1++; });
+  const potPct = s1.length ? Math.round((c1 / s1.length) * 100) : 0;
+  const potCat = potPct >= 80 ? "Tinggi" : potPct >= 60 ? "Menengah" : "Rendah";
+
+  // 3. Literasi Digital SKKNI (45)
+  const s2 = catSession.stages[2].questions;
+  const a2 = catSession.stageAnswers[2];
+  let c2 = 0;
+  s2.forEach(q => { if (a2[String(q.id)] === q.answer) c2++; });
+  const digPct = s2.length ? Math.round((c2 / s2.length) * 100) : 0;
+  const digCat = digPct >= 90 ? "Optimal (JPM ≥ 90%)" : digPct >= 78 ? "Cukup Optimal (78–<90%)" : "Kurang Optimal (<78%)";
+
+  // 4. RIASEC (90 forced-choice)
+  const rScores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+  const s3 = catSession.stages[3].questions;
+  const a3 = catSession.stageAnswers[3];
+  s3.forEach(q => {
+    if (a3[String(q.id)] === q.answer) rScores[q.riasec] = (rScores[q.riasec] || 0) + 1;
+  });
+  const topRiasec = Object.entries(rScores).sort((x, y) => y[1] - x[1]);
+  const riasecCode = topRiasec.slice(0, 3).map(x => x[0]).join(" - ");
+
+  const totalAll = s0.length + s1.length + s2.length + s3.length;
+  const answeredAll = Object.keys(a0).length + Object.keys(a1).length + Object.keys(a2).length + Object.keys(a3).length;
+  const unansweredAll = totalAll - answeredAll;
+  const avgCognitive = Math.round((mansosPct + potPct + digPct) / 3);
+  const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  const riasecDesc = {
+    R: "Realistic (Praktis/Lapangan)",
+    I: "Investigative (Analitis/Data)",
+    A: "Artistic (Kreatif/Visual)",
+    S: "Social (Pelayanan/Coaching)",
+    E: "Enterprising (Kepemimpinan)",
+    C: "Conventional (Terstruktur/SOP)"
+  };
+  const topRiasecMeaning = topRiasec.slice(0, 3).map(x => riasecDesc[x[0]]).join(" • ");
+
+  const recs = [];
+  if (unansweredAll > 0) recs.push(`⏱️ <strong>Kelengkapan:</strong> Masih ada <strong>${unansweredAll} soal kosong</strong>. Latih kecepatan agar seluruh soal terisi sebelum timer subtes berakhir.`);
+  else recs.push(`✅ <strong>Kelengkapan Sempurna:</strong> Seluruh ${totalAll} soal Arsip 2025 selesai dijawab!`);
+  if (mansosPct < 90) recs.push(`🏛️ <strong>Mansoskul (${mansosPct}%):</strong> Perkuat pemahaman 9 sub-aspek PermenPANRB 38/2017 & Sosial Kultural.`);
+  if (potPct < 80) recs.push(`🧠 <strong>Potensi (${potPct}%):</strong> Tingkatkan ketelitian aritmatika cepat, deret angka, dan penalaran situasional.`);
+  if (digPct < 90) recs.push(`💻 <strong>Literasi Digital (${digPct}%):</strong> Review keamanan siber (OTP, phishing, firewall, enkripsi, UU PDP).`);
+
+  const reportSummaryHtml = `
+    <div class="hero-card" style="margin-bottom:20px;">
+      <div class="hero-pill">📜 Rapor Simulasi Full Arsip ProASN 2025 • ${nowStr}</div>
+      <h1>Rata-rata Kesiapan: <span class="accent-text">${avgCognitive}%</span></h1>
+      <p class="hero-desc">${catSession.label} — Terjawab: <strong>${answeredAll}/${totalAll} soal</strong>.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="backToTryoutLobby()">Kembali ke Lobby CAT</button>
+        <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        <button class="btn btn-ghost" onclick="downloadReportTxt(0)">⬇️ Unduh Rapor (.txt)</button>
+      </div>
+    </div>
+    <div class="stats-grid" style="margin-bottom:20px;">
+      <div class="stat-card">
+        <div class="stat-label">I. Mansoskul & Teknis (${s0.length})</div>
+        <div class="stat-value">${mansosPct}%</div>
+        <div class="muted" style="font-size:12px; margin-bottom:6px;">${mansosCat}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${mansosPct}%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">II. Potensi & Psikologi (${s1.length})</div>
+        <div class="stat-value">${potCat} (${potPct}%)</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${potPct}%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">III. Lit. Digital SKKNI (${s2.length})</div>
+        <div class="stat-value">${digPct}%</div>
+        <div class="muted" style="font-size:12px; margin-bottom:6px;">${digCat}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${digPct}%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">IV. RIASEC (90 Soal)</div>
+        <div class="stat-value">${riasecCode}</div>
+        <div class="muted" style="font-size:11px;">${topRiasec.map(x => `${x[0]}:${x[1]}`).join(" • ")}</div>
+      </div>
+    </div>
+    <div class="info-card" style="margin-bottom:20px; border-left:4px solid var(--accent);">
+      <span class="badge-orange">🎯 Analisis & Rekomendasi Arsip 2025</span>
+      <ul style="padding-left:18px; margin-top:8px; font-size:13.5px; display:flex; flex-direction:column; gap:8px;">
+        ${recs.map(r => `<li>${r}</li>`).join("")}
+        <li>🧭 <strong>Profil RIASEC (${riasecCode}):</strong> ${topRiasecMeaning}.</li>
+      </ul>
+    </div>
+  `;
+
+  const reportText = [
+    `=== RAPOR SIMULASI FULL PROASN 2025 ===`,
+    `Waktu: ${nowStr}`,
+    `Terjawab: ${answeredAll}/${totalAll} soal | Rata-rata Kesiapan: ${avgCognitive}%`,
+    `I. Mansoskul & Teknis: ${mansosPct}% (${c0}/${s0.length})`,
+    `II. Potensi & Psikologi: ${potPct}% (${c1}/${s1.length})`,
+    `III. Literasi Digital SKKNI: ${digPct}% (${c2}/${s2.length})`,
+    `IV. RIASEC: ${riasecCode} (${topRiasecMeaning})`
+  ].join("\n");
+
+  state.catHistory.unshift({
+    label: catSession.label,
+    date: nowStr,
+    total: s0.length + s1.length + s2.length,
+    correct: c0 + c1 + c2,
+    pct: avgCognitive,
+    riasecCode,
+    reportHtml: reportSummaryHtml,
+    reportText
+  });
+  if (state.catHistory.length > 10) state.catHistory.pop();
+  saveState();
+  renderCatHistory();
+
+  resultEl.innerHTML = reportSummaryHtml + `
+    <div class="section-header" style="margin-top:24px;">
+      <h2>Pembahasan & Evaluasi Soal Selesai</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="renderOfficialReview(true)">❌ Hanya yang Salah</button>
+        <button class="btn btn-ghost btn-sm" style="border-color:var(--border);" onclick="renderOfficialReview(false)">📋 Semua Soal</button>
+      </div>
+    </div>
+    <div id="officialReviewStack" class="questions-stack"></div>
+  `;
+  renderOfficialReview(true);
 }
 
 function finishOfficial5Stage() {
@@ -1617,6 +1833,7 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (key === "b" || key === "2") selectCatOption(q.id, 1);
     else if (key === "c" || key === "3") selectCatOption(q.id, 2);
     else if (key === "d" || key === "4") selectCatOption(q.id, 3);
+    else if ((key === "e" || key === "5") && q.options.length > 4) selectCatOption(q.id, 4);
     else if (e.key === "ArrowRight") catNext();
     else if (e.key === "ArrowLeft") catPrev();
     else if (key === "r") catToggleFlag();

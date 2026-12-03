@@ -178,17 +178,18 @@
     <!-- TAB 3: BANK SOAL -->
     <section id="tab-practice" class="tab-section">
       <div class="page-head">
-        <h2>Bank Soal & Pembahasan (700+ Soal • 2 Versi)</h2>
-        <p>Pilih <strong>Versi BKN General</strong> (rekomendasi utama untuk CAT BKN) atau <strong>Versi Khusus BPS</strong> (konteks Statistisi).</p>
+        <h2>Bank Soal & Pembahasan (1.330+ Soal • 3 Sumber)</h2>
+        <p>Pilih <strong>BKN General 2026</strong>, <strong>Arsip ProASN 2025 (520 Soal)</strong>, atau <strong>Khusus BPS</strong> (konteks Statistisi).</p>
         <div class="id-hint-box">
-          ℹ️ <strong>Petunjuk Nomor:</strong> <code>No. 1, 2, ...</code> adalah urutan soal di paket yang sedang dibuka, sedangkan <code>#ID</code> (misal <code>#501</code>, <code>#801</code>) adalah <strong>kode unik permanen soal</strong> untuk referensi diskusi &amp; bookmark.
+          ℹ️ <strong>Petunjuk Nomor:</strong> <code>No. 1, 2, ...</code> adalah urutan soal di paket yang sedang dibuka, sedangkan <code>#ID</code> (misal <code>#501</code>, <code>#2001</code>) adalah <strong>kode unik permanen soal</strong> untuk referensi diskusi &amp; bookmark.
         </div>
       </div>
 
       <div class="segmented-control" id="practiceScopeToggle">
-        <button class="seg-btn active" data-scope="bkn" onclick="setPracticeScope('bkn')">🏛️ BKN General (ASN Umum)</button>
-        <button class="seg-btn" data-scope="bps" onclick="setPracticeScope('bps')">📊 Khusus BPS (Statistisi)</button>
-        <button class="seg-btn" data-scope="all" onclick="setPracticeScope('all')">🔀 Semua (600 Soal)</button>
+        <button class="seg-btn active" data-scope="bkn" onclick="setPracticeScope('bkn')">🏛️ BKN General 2026</button>
+        <button class="seg-btn" data-scope="2025" onclick="setPracticeScope('2025')">📜 Arsip ProASN 2025 (520)</button>
+        <button class="seg-btn" data-scope="bps" onclick="setPracticeScope('bps')">📊 Khusus BPS</button>
+        <button class="seg-btn" data-scope="all" onclick="setPracticeScope('all')">🔀 Semua Soal</button>
       </div>
 
       <div class="segmented-control" id="practiceModeToggle">
@@ -289,8 +290,9 @@
         </div>
 
         <div class="segmented-control" id="catScopeToggle">
-          <button class="seg-btn active" data-cscope="bkn" onclick="setCatScope('bkn')">🏛️ BKN General (10 Paket • 500 Soal)</button>
-          <button class="seg-btn" data-cscope="bps" onclick="setCatScope('bps')">📊 Khusus BPS (2 Paket • 100 Soal)</button>
+          <button class="seg-btn active" data-cscope="bkn" onclick="setCatScope('bkn')">🏛️ BKN General 2026 (10 Paket)</button>
+          <button class="seg-btn" data-cscope="2025" onclick="setCatScope('2025')">📜 Arsip ProASN 2025 (520 Soal)</button>
+          <button class="seg-btn" data-cscope="bps" onclick="setCatScope('bps')">📊 Khusus BPS (2 Paket)</button>
         </div>
 
         <div class="tryout-options-grid" id="catPackCards">
@@ -331,7 +333,7 @@
               <button class="btn btn-warning-outline" id="catFlagBtn" onclick="catToggleFlag()">🚩 Ragu-ragu</button>
               <button class="btn btn-primary" id="catNextBtn" onclick="catNext()">Selanjutnya →</button>
             </div>
-            <div class="cat-kbd-hint">⌨️ Shortcut laptop: <code>A</code> <code>B</code> <code>C</code> <code>D</code> pilih jawaban • <code>←</code> <code>→</code> pindah soal • <code>R</code> ragu-ragu</div>
+            <div class="cat-kbd-hint">⌨️ Shortcut laptop: <code>A</code> <code>B</code> <code>C</code> <code>D</code> <code>E</code> pilih jawaban • <code>←</code> <code>→</code> pindah soal • <code>R</code> ragu-ragu</div>
           </div>
 
           <aside class="cat-sidebar">
@@ -416,8 +418,9 @@
   <script src="data/questions_figural.js"></script>
   <script src="data/questions_figural_extra.js"></script>
   <script src="data/questions_bkn_extra.js"></script>
+  <script src="data/questions_2025.js"></script>
   <script src="data/speed_number_drill.js"></script>
   <script src="data/tips.js"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
